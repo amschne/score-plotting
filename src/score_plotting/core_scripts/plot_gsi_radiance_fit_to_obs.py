@@ -223,6 +223,29 @@ def get_data_frame(experiment_list, sensor_list,
                                select_sat_name=select_sat_name,
                                sat_name=sat_name)
 
+def assimilated_use_flags(use_flag_timeseries, timeseries_dict, sensor,
+                          sat_sensor, channel_idx, gsi_it):
+    """Set the satinfo use flag to 0 for cycles in which GSI did not
+    assimilate the channel.
+
+    The harvested use flag is the satinfo echo, written before GSI may turn
+    a channel off (e.g. no bias-correction coefficients); GSI prints a
+    negative variance for every channel it did not assimilate.
+    """
+    key = f'{sensor}_variance_GSIstage_{gsi_it}'
+    stat = f'variance_GSIstage_{gsi_it}'
+    try:
+        variance = pd.Series(
+            data=np.array(timeseries_dict[key].value_dict[stat][sat_sensor])[
+                :, channel_idx],
+            index=timeseries_dict[key].timestamp_dict[stat][sat_sensor]
+        ).astype(float)
+    except KeyError:
+        return use_flag_timeseries
+    variance = variance.groupby(level=0).last().reindex(
+        use_flag_timeseries.index)
+    return use_flag_timeseries.mask(variance < 0, 0.)
+
 class GSIRadianceFit2ObsFig(object):
     """
     """
@@ -475,6 +498,10 @@ class GSIRadianceFit2ObsFig(object):
                                         index=timeseries_dict[f'{sensor}_use_GSIstage_None'].timestamp_dict[
                                                 'use_GSIstage_None'][sat_sensor]
                                     ).astype(float)
+                                    use_flag_timeseries = assimilated_use_flags(
+                                        use_flag_timeseries, timeseries_dict,
+                                        sensor, sat_sensor, channel_idx,
+                                        self.gsi_it)
 
                                     standard_errs = std_timeseries / np.sqrt(nobs_used_timeseries)
 
@@ -586,6 +613,10 @@ class GSIRadianceFit2ObsFig(object):
                                         index=timeseries_dict[f'{sensor}_use_GSIstage_None'].timestamp_dict[
                                                 'use_GSIstage_None'][sat_sensor]
                                     ).astype(float)
+                                    use_flag_timeseries = assimilated_use_flags(
+                                        use_flag_timeseries, timeseries_dict,
+                                        sensor, sat_sensor, channel_idx,
+                                        self.gsi_it)
 
                                     max_yerr = np.max(
                                         np.nan_to_num(
@@ -675,6 +706,10 @@ class GSIRadianceFit2ObsFig(object):
                                         index=timeseries_dict[f'{sensor}_use_GSIstage_None'].timestamp_dict[
                                                 'use_GSIstage_None'][sat_sensor]
                                     ).astype(float)
+                                    use_flag_timeseries = assimilated_use_flags(
+                                        use_flag_timeseries, timeseries_dict,
+                                        sensor, sat_sensor, channel_idx,
+                                        self.gsi_it)
 
                                     nobs_used_timeseries = nobs_used_timeseries.combine_first(
                                         self.time_domain
@@ -758,6 +793,10 @@ class GSIRadianceFit2ObsFig(object):
                                         index=timeseries_dict[f'{sensor}_use_GSIstage_None'].timestamp_dict[
                                                 'use_GSIstage_None'][sat_sensor]
                                     ).astype(float)
+                                    use_flag_timeseries = assimilated_use_flags(
+                                        use_flag_timeseries, timeseries_dict,
+                                        sensor, sat_sensor, channel_idx,
+                                        self.gsi_it)
 
                                     nobs_tossed_timeseries = nobs_tossed_timeseries.combine_first(
                                         self.time_domain
