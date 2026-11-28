@@ -73,3 +73,18 @@ $ pip install -t [TARGET_DIR] --upgrade . # target installation into TARGET_DIR,
 # Interacting with score-db
 Please reference the score-db repository [documentation](https://github.com/NOAA-PSL/score-db?tab=readme-ov-file#using-the-apis-to-interact-with-score-db)
 for more information about how to use the APIs.
+
+# GSI outer loop (O-B vs O-A) time series
+`src/score_plotting/core_scripts/plot_gsi_stage_timeseries.py` plots any
+scalar GSI metric for several outer loop stages from score-db. Give the metric
+name with a `{stage}` field, e.g.
+
+```
+python src/score_plotting/core_scripts/plot_gsi_stage_timeseries.py \
+    'rms_fit_sst_data_all_GSIstage_{stage}' --experiment NAME \
+    --stages 1 3 --usage asm --output sst_rms.png
+```
+
+Stage 1 is labelled O-B and the last stage O-A. `--level` selects a level
+(e.g. `--level 0` for ozone total column) and `--rolling N` smooths over N
+cycles. Offline tests: `python -m pytest tests`.
